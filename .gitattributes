@@ -1,0 +1,10 @@
+# Windows 批处理必须保持 CRLF 换行，否则 cmd 无法解析
+*.bat text eol=crlf
+*.cmd text eol=crlf
+
+# Python / 文本统一 LF
+*.py text eol=lf
+*.md text eol=lf
+*.html text eol=lf
+*.css text eol=lf
+*.js text eol=lf
