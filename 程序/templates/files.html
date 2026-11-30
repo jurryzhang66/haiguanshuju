@@ -1,0 +1,60 @@
+{% extends "base.html" %}
+{% set active='files' %}
+{% block title %}导入任务 · 海关客户库{% endblock %}
+{% block content %}
+<div class="toolbar" style="margin-bottom:12px">
+  <div>
+    <h1>导入任务</h1>
+    <div class="sub">每个源表格的处理进度与断点位置（最多显示 500 行，未完成的排在前面）</div>
+    <div class="sub" style="margin-top:4px">
+      阶段：<b>{{ phase or '—' }}</b>
+      {% if progress %} · 进度 <b class="num">{{ progress }}%</b>{% endif %}
+      {% if detail %} · {{ detail }}{% endif %}
+    </div>
+  </div>
+  <div class="sep"></div>
+  <div class="actions">
+    <button class="btn primary" onclick="act('start')">开始 / 继续</button>
+    <button class="btn warn" onclick="act('pause')">暂停</button>
+    <button class="btn danger" onclick="act('stop')">停止</button>
+    <a class="btn" href="/files">刷新</a>
+  </div>
+</div>
+
+<div class="card" style="padding:0">
+<table>
+  <thead><tr>
+    <th style="width:36px">#</th><th>文件</th><th>来源</th><th>版式</th><th>状态</th>
+    <th class="right">已处理行</th><th class="right">总行数</th><th class="right">入库行</th>
+    <th class="right">新增公司</th><th class="right">耗时</th><th>错误</th>
+  </tr></thead>
+  <tbody>
+  {% for r in rows %}
+    <tr>
+      <td class="muted num">{{ r.id }}</td>
+      <td>{{ r.name }}<div class="mono muted" style="font-size:11px">{{ '{:,.0f}'.format((r.size or 0)/1024) }} KB</div></td>
+      <td class="muted">{{ r.source or '—' }}</td>
+      <td class="muted mono" style="font-size:11.5px">{{ r.layout or '' }}</td>
+      <td>
+        {% set cls = {'done':'trash','error':'pet','pending':'','running':'store','running':'store',
+                      'paused':'pet','stopped':'pet'}.get(r.status,'') %}
+        <span class="badge {{ cls }}">{{ r.status }}</span>
+      </td>
+      <td class="right num">{{ '{:,}'.format(r.rows_done or 0) }}</td>
+      <td class="right num muted">{{ '{:,}'.format(r.rows_total or 0) if r.rows_total else '—' }}</td>
+      <td class="right num">{{ '{:,}'.format(r.rows_used or 0) }}</td>
+      <td class="right num">{{ '{:,}'.format(r.companies_new or 0) }}</td>
+      <td class="right muted">{{ '%.0fs'|format(r.elapsed) if r.elapsed else '—' }}</td>
+      <td class="muted" style="font-size:11.5px;max-width:260px;word-break:break-all">{{ (r.error or '')[:120] }}</td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+<script>
+async function act(a){
+  const r = await fetch('/api/job/'+a,{method:'POST'}); const j = await r.json();
+  alert(j.msg); if(a!=='pause') setTimeout(()=>location.reload(),1200);
+}
+</script>
+{% endblock %}

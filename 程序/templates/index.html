@@ -1,0 +1,167 @@
+{% extends "base.html" %}
+{% set active='index' %}
+{% block title %}总览 · 海关客户库{% endblock %}
+{% block content %}
+<div class="toolbar" style="margin-bottom:14px">
+  <div>
+    <h1>数据总览</h1>
+    <div class="sub">527 个外贸客户表格 → 公司去重（域名优先、公司名其次）→ 行业分类 → 可查询数据库</div>
+  </div>
+  <div class="sep"></div>
+  <div class="actions">
+    <button class="btn primary" onclick="act('start')">开始 / 继续导入</button>
+    <button class="btn warn" onclick="act('pause')">暂停</button>
+    <button class="btn danger" onclick="act('stop')">停止</button>
+    <button class="btn" onclick="act('finalize')">重新汇总分类</button>
+  </div>
+</div>
+
+<div class="card" style="margin-bottom:14px">
+  <div class="toolbar" style="margin-bottom:10px">
+    <strong id="stText">{{ {'running':'正在进行','paused':'已暂停','stopped':'已停止','completed':'已完成','idle':'待启动'}.get(st, st) }}</strong>
+    <span class="muted" id="stMsg">{{ message }}</span>
+    <div class="sep"></div>
+    <span class="muted">当前文件：<span id="stFile">{{ current or '—' }}</span></span>
+    <span class="muted">更新：<span id="stUpd">{{ updated or '—' }}</span></span>
+  </div>
+  <div class="toolbar" style="margin-bottom:8px">
+    <span class="muted">阶段：<b id="stPhase">{{ phase or '—' }}</b></span>
+    <span class="muted">阶段进度：<b class="num" id="stPct">{{ progress or '0' }}%</b></span>
+    <span class="muted" id="stDetail">{{ detail or '' }}</span>
+    <div class="sep"></div>
+    <span class="muted" id="stAge">更新于 {{ updated or '—' }}</span>
+  </div>
+  <div class="bar"><i id="stBar" style="width:{{ (done_files / (total_files or 1) * 100) | round(1) }}%"></i></div>
+  <div class="bar" style="margin-top:6px"><i id="stPhaseBar" style="width:{{ progress or 0 }}%"></i></div>
+  <div class="toolbar" style="margin-top:8px">
+    <span class="sub">文件 <b class="num" id="stFiles">{{ done_files }}/{{ total_files }}</b></span>
+    <span class="sub">已处理行 <b class="num" id="stRows">{{ '{:,}'.format(rows_done|int) }}</b></span>
+    <div class="sep"></div>
+    <a class="btn" href="/files" style="padding:4px 10px">查看任务明细</a>
+  </div>
+</div>
+
+<div class="grid g4">
+  <div class="card stat"><div class="k">去重后公司</div><div class="v num" id="cCompany">{{ '{:,}'.format((stats.companies or 0)|int) }}</div></div>
+  <div class="card stat"><div class="k">联系人（含多联系人）</div><div class="v num">{{ '{:,}'.format((stats.contacts or 0)|int) }}</div></div>
+  <div class="card stat"><div class="k">交易 / 记录数</div><div class="v num">{{ '{:,}'.format((stats.records or 0)|int) }}</div></div>
+  <div class="card stat"><div class="k">有效邮箱</div><div class="v num">{{ '{:,}'.format((stats.emails or 0)|int) }}</div></div>
+</div>
+
+<div class="section card">
+  <h2>公司性质分布</h2>
+  {% if types %}
+  <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(150px,1fr))">
+    {% for t in types %}
+    <a href="/query?ctype={{ t.c | urlencode }}&amp;order=records" class="stat" style="display:block;padding:10px 12px;border:1px solid var(--line);border-radius:9px;color:inherit">
+      <div class="k muted" style="font-size:12px">{{ t.c }}</div>
+      <div style="font-size:20px;font-weight:700">{{ '{:,}'.format(t.n) }}</div>
+    </a>
+    {% endfor %}
+  </div>
+  {% else %}<div class="muted">导入完成后自动判定（制造商 / 进出口贸易商 / 连锁店 / 批发商 / 零售商）</div>{% endif %}
+</div>
+
+<div class="section card">
+  <h2>重点名单快捷入口</h2>
+  <div class="taglist">
+    <a href="/query?tag=宠物&amp;order=records">🐾 宠物进出口商</a>
+    <a href="/query?tag=宠物商店&amp;order=records">🏪 宠物商店</a>
+    <a href="/query?tag=垃圾袋&amp;order=records">🗑 垃圾袋 / 塑料袋进出口商</a>
+    <a href="/query?multi=1&amp;order=contacts">👥 两个以上联系人的公司</a>
+    <a href="/query?has_email=1&amp;order=records">✉ 有邮箱可直接开发</a>
+  </div>
+</div>
+
+<div class="section grid g2">
+  <div class="card">
+    <h2>国家分布 Top 30</h2>
+    {% if countries %}
+    <div class="list">
+      {% for r in countries %}
+      <div class="rowline">
+        <a href="/query?country={{ r.c | urlencode }}">{{ r.c }}</a>
+        <div style="display:flex;align-items:center;gap:8px">
+          <div class="b" style="flex:1"><i style="width:{{ (r.n / countries[0].n * 100)|round(0) }}%"></i></div>
+          <span class="muted num" style="width:42px;text-align:right">{{ '{:,}'.format(r.n) }}</span>
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+    {% else %}<div class="muted">暂无数据</div>{% endif %}
+  </div>
+  <div class="card">
+    <h2>行业分布 Top 30</h2>
+    {% if industries %}
+    <div class="list">
+      {% for r in industries %}
+      <div class="rowline">
+        <a href="/query?industry={{ r.c | urlencode }}">{{ r.c }}</a>
+        <div style="display:flex;align-items:center;gap:8px">
+          <div class="b" style="flex:1"><i class="alt" style="width:{{ (r.n / industries[0].n * 100)|round(0) }}%"></i></div>
+          <span class="muted num" style="width:42px;text-align:right">{{ '{:,}'.format(r.n) }}</span>
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+    {% else %}<div class="muted">行业分类尚未生成（导入完成后自动汇总，也可点“重新汇总分类”）</div>{% endif %}
+  </div>
+</div>
+
+<div class="section card">
+  <h2>记录最多的客户</h2>
+  <table>
+    <thead><tr><th>公司</th><th>国家</th><th>行业</th><th>标签</th>
+      <th class="right">记录</th><th class="right">联系人</th><th>邮箱</th></tr></thead>
+    <tbody>
+    {% for r in recent %}
+      <tr>
+        <td><a href="/company/{{ r.id }}">{{ r.name }}</a><div class="mono muted">{{ r.domain }}</div></td>
+        <td>{{ r.country }}</td>
+        <td>{{ r.industry }}</td>
+        <td>{% for t in (r.tags or '').split(';') if t %}<span class="badge {{ 'pet' if t=='宠物' else 'store' if t=='宠物商店' else 'trash' if t=='垃圾袋' else '' }}">{{ t }}</span>{% endfor %}</td>
+        <td class="right num">{{ '{:,}'.format(r.records) }}</td>
+        <td class="right num">{{ r.contact_count }}</td>
+        <td class="mono">{{ r.email_primary }}</td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</div>
+
+<script>
+async function act(a){
+  const r = await fetch('/api/job/'+a,{method:'POST'});
+  const j = await r.json();
+  alert(j.msg);
+}
+</script>
+{% endblock %}
+
+{% block poll %}
+const phEl=document.getElementById('stPhase'), pcEl=document.getElementById('stPct'),
+      dtEl=document.getElementById('stDetail'), pbEl=document.getElementById('stPhaseBar'),
+      agEl=document.getElementById('stAge');
+function paintPhase(pct, detail, ageText, warn){
+  if(phEl) phEl.textContent = j.phase||'—';
+  if(pcEl) pcEl.textContent = (pct==null?'0':String(pct))+'%';
+  if(dtEl) dtEl.textContent = detail||'';
+  if(pbEl) pbEl.style.width = (parseFloat(pct)||0)+'%';
+  if(agEl){ agEl.textContent = ageText||''; agEl.style.color = warn?'#b45309':''; }
+}
+if(j.status==='running'||j.status==='paused'){
+  document.getElementById('stText').textContent = j.status==='running'?'正在进行':'已暂停';
+  document.getElementById('stFile').textContent = j.current||'—';
+  document.getElementById('stUpd').textContent = j.updated||'—';
+  document.getElementById('cCompany').textContent = (j.counts.companies||0).toLocaleString();
+  const pct = j.files.files? (j.files.done/j.files.files*100):0;
+  document.getElementById('stBar').style.width = pct.toFixed(1)+'%';
+  document.getElementById('stFiles').textContent = j.files.done+'/'+j.files.files;
+  document.getElementById('stRows').textContent = (j.files.rows_done||0).toLocaleString();
+  const age = j.updated_age||0;
+  paintPhase(j.progress||0, j.detail, j.status==='running'&&age>30
+    ? ('仍在处理中（'+age+' 秒未更新）') : ('更新于 '+(j.updated||'—')), j.status==='running'&&age>30);
+}else{
+  paintPhase(j.progress||0, j.detail, '更新于 '+(j.updated||'—'), false);
+}
+{% endblock %}

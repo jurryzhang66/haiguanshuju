@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{% block title %}海关客户库{% endblock %}</title>
+<style>
+:root{
+  --ink:#111827; --muted:#6b7280; --line:#e5e7eb; --bg:#f6f7f9; --card:#ffffff;
+  --accent:#0e7490; --accent-2:#0891b2; --amber:#b45309; --green:#15803d; --red:#b91c1c;
+  --blue:#1d4ed8; --radius:10px;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);
+  font:14px/1.55 -apple-system,BlinkMacSystemFont,"Segoe UI","Microsoft YaHei",sans-serif;}
+a{color:var(--accent);text-decoration:none}
+a:hover{text-decoration:underline}
+.topbar{position:sticky;top:0;z-index:20;background:#fff;border-bottom:1px solid var(--line)}
+.topbar .wrap{display:flex;align-items:center;gap:22px;height:56px}
+.brand{font-weight:700;font-size:16px;letter-spacing:.2px}
+.brand .sub{font-weight:400;font-size:11px;color:var(--muted);margin-left:6px;letter-spacing:.5px}
+nav.main{display:flex;gap:4px;margin-left:8px}
+nav.main a{padding:6px 12px;border-radius:8px;color:#374151;font-size:13.5px}
+nav.main a:hover{background:#f3f4f6;text-decoration:none}
+nav.main a.on{background:#e0f2fe;color:#075985;font-weight:600}
+.chip{margin-left:auto;display:flex;align-items:center;gap:8px;font-size:12.5px;color:var(--muted)}
+.dot{width:8px;height:8px;border-radius:50%;background:#9ca3af}
+.dot.run{background:#16a34a;box-shadow:0 0 0 3px #bbf7d0}
+.dot.pause{background:#f59e0b;box-shadow:0 0 0 3px #fde68a}
+.dot.err{background:#dc2626;box-shadow:0 0 0 3px #fecaca}
+.wrap{max-width:1320px;margin:0 auto;padding:0 20px}
+main{padding:22px 0 60px}
+h1{font-size:20px;margin:0 0 4px}
+h2{font-size:15px;margin:0 0 12px;font-weight:650}
+.sub{color:var(--muted);font-size:13px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);
+  padding:16px 18px;box-shadow:0 1px 2px rgba(16,24,40,.04)}
+.grid{display:grid;gap:14px}
+.g4{grid-template-columns:repeat(4,1fr)}
+.g3{grid-template-columns:repeat(3,1fr)}
+.g2{grid-template-columns:1.25fr 1fr}
+@media(max-width:1000px){.g4{grid-template-columns:repeat(2,1fr)}.g3,.g2{grid-template-columns:1fr}}
+.stat .k{font-size:12px;color:var(--muted)}
+.stat .v{font-size:25px;font-weight:700;letter-spacing:-.5px;margin-top:2px}
+.stat .v small{font-size:13px;font-weight:500;color:var(--muted);margin-left:4px}
+.actions{display:flex;gap:8px;flex-wrap:wrap}
+.btn{appearance:none;border:1px solid var(--line);background:#fff;color:#1f2937;
+  padding:7px 14px;border-radius:8px;font-size:13px;cursor:pointer}
+.btn:hover{background:#f9fafb}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+.btn.primary:hover{background:#0b6479}
+.btn.warn{color:#92400e;border-color:#fcd34d;background:#fffbeb}
+.btn.danger{color:#991b1b;border-color:#fca5a5;background:#fef2f2}
+.btn[disabled]{opacity:.45;cursor:not-allowed}
+.bar{height:8px;background:#eef1f4;border-radius:6px;overflow:hidden}
+.bar>i{display:block;height:100%;background:linear-gradient(90deg,#0891b2,#22d3ee)}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th{text-align:left;color:var(--muted);font-weight:600;font-size:12px;padding:8px 10px;
+  border-bottom:1px solid var(--line);white-space:nowrap;background:#fbfcfd;position:sticky;top:56px}
+td{padding:9px 10px;border-bottom:1px solid #f1f3f5;vertical-align:top}
+tr:hover td{background:#fcfdfe}
+.num{font-variant-numeric:tabular-nums}
+.mono{font-family:ui-monospace,SFMono-Regular,Consolas,monospace;font-size:12px}
+.badge{display:inline-block;padding:1px 8px;border-radius:999px;font-size:11.5px;
+  background:#f3f4f6;color:#4b5563;margin:1px 3px 1px 0;white-space:nowrap}
+.badge.pet{background:#fef3c7;color:#92400e}
+.badge.store{background:#dbeafe;color:#1e40af}
+.badge.trash{background:#dcfce7;color:#166534}
+.muted{color:var(--muted)}
+.right{text-align:right}
+.filters{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:10px;align-items:end}
+@media(max-width:1100px){.filters{grid-template-columns:repeat(2,1fr)}}
+label.f{display:block;font-size:11.5px;color:var(--muted);margin-bottom:4px}
+select,input[type=text],input[type=search]{
+  width:100%;padding:7px 10px;border:1px solid var(--line);border-radius:8px;font-size:13px;
+  background:#fff;color:var(--ink)}
+.chk{display:flex;gap:14px;align-items:center;padding-bottom:7px;font-size:13px}
+.pager{display:flex;gap:6px;align-items:center;justify-content:flex-end;padding-top:12px}
+.pager a,.pager span{padding:5px 10px;border:1px solid var(--line);border-radius:7px;font-size:12.5px;background:#fff}
+.pager span.cur{background:var(--accent);color:#fff;border-color:var(--accent)}
+.kv{display:grid;grid-template-columns:110px 1fr;gap:6px 12px;font-size:13px}
+.kv .k{color:var(--muted)}
+.list{display:flex;flex-direction:column;gap:2px}
+.rowline{display:grid;grid-template-columns:1fr 84px;gap:10px;align-items:center;font-size:13px;padding:3px 0}
+.rowline .b{height:6px;background:#eef2f6;border-radius:4px;overflow:hidden}
+.rowline .b>i{display:block;height:100%;background:#67e8f9}
+.rowline .b>i.alt{background:#c7d2fe}
+.taglist{display:flex;flex-wrap:wrap;gap:8px}
+.taglist a{border:1px solid var(--line);border-radius:999px;padding:5px 12px;font-size:12.5px;background:#fff;color:#374151}
+.taglist a:hover{border-color:var(--accent);color:var(--accent);text-decoration:none}
+.notice{background:#fffbeb;border:1px solid #fde68a;color:#92400e;padding:10px 12px;border-radius:8px;font-size:13px}
+.empty{padding:40px;text-align:center;color:var(--muted)}
+footer{color:#9ca3af;font-size:12px;padding:20px 0 40px;text-align:center}
+.section{margin-top:20px}
+.toolbar{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.sep{flex:1}
+</style>
+</head>
+<body>
+<header class="topbar">
+  <div class="wrap">
+    <div class="brand">海关客户库<span class="sub">CUSTOMS CUSTOMER DB</span></div>
+    <nav class="main">
+      <a href="/" class="{{ 'on' if active=='index' }}">总览</a>
+      <a href="/query" class="{{ 'on' if active=='query' }}">客户查询</a>
+      <a href="/files" class="{{ 'on' if active=='files' }}">导入任务</a>
+    </nav>
+    <div class="chip"><span class="dot {{ dot }}" id="dot"></span><span id="chipText">—</span></div>
+  </div>
+</header>
+<main>
+<div class="wrap">
+{% block content %}{% endblock %}
+</div>
+</main>
+<footer>数据保存在 data\haiguan.sqlite3 · 界面仅供本地使用</footer>
+<script>
+const stMap={running:['运行中','run'],paused:['已暂停','pause'],stopped:['已停止','err'],
+  completed:['已完成','run'],idle:['待启动',''],error:['出错','err']};
+async function refresh(){
+  try{
+    const r=await fetch('/api/status'); const j=await r.json();
+    const s=stMap[j.status]||[j.status,''];
+    document.getElementById('dot').className='dot '+s[1];
+    document.getElementById('chipText').textContent=s[0]+
+      (j.status==='running'?(' · '+((j.counts.companies||0)).toLocaleString()+' 家公司'):'');
+    {% block poll %}{% endblock %}
+  }catch(e){}
+}
+refresh(); setInterval(refresh,4000);
+</script>
+</body>
+</html>

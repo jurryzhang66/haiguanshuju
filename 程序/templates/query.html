@@ -1,0 +1,137 @@
+{% extends "base.html" %}
+{% set active='query' %}
+{% block title %}客户查询 · 海关客户库{% endblock %}
+{% block content %}
+<div class="toolbar" style="margin-bottom:12px">
+  <div>
+    <h1>客户查询</h1>
+    <div class="sub">
+      {% if searched %}按国家、行业、标签、关键词筛选，共 <b class="num">{{ '{:,}'.format(total) }}</b> 家公司符合条件
+      {% else %}请选择筛选条件后点击“查询”（默认不加载全部数据，避免卡顿）{% endif %}
+    </div>
+  </div>
+  <div class="sep"></div>
+  <div class="actions">
+    {% if searched %}
+    <a class="btn" href="/export?{{ qs }}&amp;fmt=csv">导出 CSV</a>
+    <a class="btn primary" href="/export?{{ qs }}&amp;fmt=xlsx">导出 Excel</a>
+    {% endif %}
+  </div>
+</div>
+
+<form class="card filters" method="get" action="/query">
+  <div><label class="f">国家</label>
+    <select name="country">
+      <option value="">全部国家</option>
+      {% for c in countries %}<option value="{{ c.c }}" {{ 'selected' if f.country==c.c }}>{{ c.c }}（{{ c.n }}）</option>{% endfor %}
+    </select>
+  </div>
+  <div><label class="f">数据来源</label>
+    <select name="source">
+      <option value="">全部来源</option>
+      {% for s in sources %}<option value="{{ s.c }}" {{ 'selected' if f.source==s.c }}>{{ s.c }}</option>{% endfor %}
+    </select>
+  </div>
+  <div><label class="f">行业</label>
+    <select name="industry">
+      <option value="">全部行业</option>
+      {% for c in industries %}<option value="{{ c.c }}" {{ 'selected' if f.industry==c.c }}>{{ c.c }}（{{ c.n }}）</option>{% endfor %}
+    </select>
+  </div>
+  <div><label class="f">公司性质</label>
+    <select name="ctype">
+      <option value="">全部性质</option>
+      {% for t in types %}<option value="{{ t.c }}" {{ 'selected' if f.ctype==t.c }}>{{ t.c }}（{{ '{:,}'.format(t.n) }}）</option>{% endfor %}
+    </select>
+  </div>
+  <div><label class="f">标签</label>
+    <select name="tag">
+      <option value="">不限</option>
+      {% for t in ['宠物','宠物商店','垃圾袋'] %}
+      <option value="{{ t }}" {{ 'selected' if f.tag==t }}>{{ t }}</option>{% endfor %}
+    </select>
+  </div>
+  <div><label class="f">关键词（公司/域名/邮箱/产品）</label>
+    <input type="search" name="q" value="{{ f.q }}" placeholder="如 pet / trash bag / hamilton">
+  </div>
+  <div><label class="f">HS 编码</label>
+    <input type="search" name="hs" value="{{ f.hs }}" placeholder="如 841480 / 8414.80">
+  </div>
+  <div><label class="f">最少记录数</label>
+    <input type="text" name="min_records" value="{{ f.min_records or '' }}" placeholder="0">
+  </div>
+  <div><label class="f">排序</label>
+    <select name="order">
+      <option value="records" {{ 'selected' if f.order=='records' }}>记录数最多</option>
+      <option value="contacts" {{ 'selected' if f.order=='contacts' }}>联系人数最多</option>
+      <option value="recent" {{ 'selected' if f.order=='recent' }}>最近出现</option>
+      <option value="country" {{ 'selected' if f.order=='country' }}>按国家</option>
+      <option value="name" {{ 'selected' if f.order=='name' }}>按公司名</option>
+    </select>
+  </div>
+  <div class="chk" style="grid-column:span 3">
+    <label><input type="checkbox" name="has_email" value="1" {{ 'checked' if f.has_email }}> 只要有邮箱</label>
+    <label><input type="checkbox" name="multi" value="1" {{ 'checked' if f.multi }}> 两个以上联系人</label>
+    <label style="margin-left:auto">每页
+      <select name="size" style="width:auto;display:inline-block;padding:4px 8px">
+        {% for n in [30,50,100,200] %}<option value="{{ n }}" {{ 'selected' if f.size==n }}>{{ n }}</option>{% endfor %}
+      </select>
+    </label>
+    <button class="btn primary" type="submit">查询</button>
+    <a class="btn" href="/query">重置</a>
+  </div>
+</form>
+
+<div class="card section" style="padding:0">
+  {% if not searched %}
+  <div class="empty">默认不加载全部数据。请选择国家 / 行业 / 标签 / 关键词 / HS 等条件后点击“查询”。</div>
+  {% elif rows %}
+  <table>
+    <thead>
+      <tr>
+        <th style="width:24%">公司 / 域名</th><th>国家</th><th>来源</th><th>行业</th><th>性质</th><th>标签</th>
+        <th class="right">记录</th><th class="right">联系人</th><th>主邮箱 / 电话</th>
+        <th>HS</th>
+        <th>最近交易</th><th style="width:18%">产品摘录</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for r in rows %}
+      <tr>
+        <td>
+          <a href="/company/{{ r.id }}">{{ r.name }}</a>
+          <div class="mono muted">{{ r.domain }}</div>
+        </td>
+        <td>{{ r.country }}</td>
+        <td class="muted">{{ r.data_source or '—' }}</td>
+        <td>{{ r.industry }}{% if r.industries and ';' in r.industries %}
+          <div class="muted" style="font-size:11.5px">{{ r.industries.replace(';',' · ') }}</div>{% endif %}</td>
+        <td><span class="badge">{{ r.company_type or '未判定' }}</span></td>
+        <td>{% for t in (r.tags or '').split(';') if t %}<span class="badge {{ 'pet' if t=='宠物' else 'store' if t=='宠物商店' else 'trash' if t=='垃圾袋' else '' }}">{{ t }}</span>{% endfor %}</td>
+        <td class="right num">{{ '{:,}'.format(r.records) }}</td>
+        <td class="right num">{{ r.contact_count }}</td>
+        <td class="mono" style="max-width:230px;word-break:break-all">
+          {{ r.email_primary }}{% if r.phone_primary %}<div class="muted">{{ r.phone_primary }}</div>{% endif %}
+        </td>
+        <td class="muted mono" style="font-size:12px">{{ (r.hs_codes or '')[:40] or '—' }}</td>
+        <td class="muted">{{ r.trade_last or '—' }}</td>
+        <td class="muted" style="font-size:12px">{{ (r.top_products or '')[:70] }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% else %}
+  <div class="empty">没有符合条件的公司，换个筛选条件试试。</div>
+  {% endif %}
+</div>
+
+{% if searched %}
+<div class="pager">
+  {% set base = '/query?' + qs %}
+  {% if page > 1 %}<a href="{{ base }}&page={{ page-1 }}">上一页</a>{% endif %}
+  <span class="cur">{{ page }}</span><span class="muted">/ {{ pages }}</span>
+  {% if page < pages %}<a href="{{ base }}&page={{ page+1 }}">下一页</a>{% endif %}
+  <span class="muted" style="border:none">每页 {{ f.size }} 条</span>
+</div>
+{% endif %}
+{% endblock %}

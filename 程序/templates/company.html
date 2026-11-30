@@ -1,0 +1,92 @@
+{% extends "base.html" %}
+{% set active='query' %}
+{% block title %}{{ c.name }} · 海关客户库{% endblock %}
+{% block content %}
+<div class="toolbar" style="margin-bottom:12px">
+  <div>
+    <h1>{{ c.name }}</h1>
+    <div class="sub">
+      {% if c.domain %}<span class="mono">{{ c.domain }}</span>{% endif %}
+      {% if c.country %} · {{ c.country }}{% endif %}
+      {% if c.industry %} · {{ c.industry }}{% endif %}
+    </div>
+    <div style="margin-top:6px">
+      {% for t in (c.tags or '').split(';') if t %}
+        <span class="badge {{ 'pet' if t=='宠物' else 'store' if t=='宠物商店' else 'trash' if t=='垃圾袋' else '' }}">{{ t }}</span>
+      {% endfor %}
+      {% for t in (c.industries or '').replace(';','|').split('|') if t and t!=c.industry %}
+        <span class="badge">{{ t }}</span>
+      {% endfor %}
+    </div>
+  </div>
+  <div class="sep"></div>
+  <div class="actions">
+    <a class="btn" href="/query?q={{ c.name | urlencode }}">找同名/相关</a>
+    <a class="btn" href="/query?country={{ c.country | urlencode }}">同国家客户</a>
+  </div>
+</div>
+
+<div class="grid g2">
+  <div class="card">
+    <h2>基本信息</h2>
+    <div class="kv">
+      <div class="k">公司名称</div><div>{{ c.name }}{% if c.name_source=='domain' %} <span class="muted">（由域名推断）</span>{% endif %}</div>
+      <div class="k">域名</div><div class="mono">{{ c.domain or '—' }}</div>
+      <div class="k">网站</div><div class="mono" style="word-break:break-all">{% if c.website %}<a href="{{ c.website }}" target="_blank" rel="noopener">{{ c.website }}</a>{% else %}—{% endif %}</div>
+      <div class="k">国家</div><div>{{ c.country or '—' }}{% if c.country_raw and c.country_raw!=c.country %} <span class="muted">（原始：{{ c.country_raw }}）</span>{% endif %}</div>
+      <div class="k">地址</div><div>{{ c.address or '—' }}</div>
+      <div class="k">主邮箱</div><div class="mono">{{ c.email_primary or '—' }}</div>
+      <div class="k">主电话</div><div class="mono">{{ c.phone_primary or '—' }}</div>
+      <div class="k">行业</div><div>{{ c.industry or '—' }}{% if c.industry_kw %}<div class="muted" style="font-size:12px">命中词：{{ c.industry_kw }}</div>{% endif %}</div>
+      <div class="k">公司性质</div><div><b>{{ c.company_type or '未判定' }}</b>{% if c.company_types and ';' in c.company_types %}<div class="muted" style="font-size:12px">同时具备：{{ c.company_types.replace(';',' · ') }}</div>{% endif %}</div>
+      <div class="k">交易记录</div><div class="num">{{ '{:,}'.format(c.records or 0) }} 条 · 金额合计 {{ '{:,.0f}'.format(c.amount_sum or 0) }}</div>
+      <div class="k">交易区间</div><div>{{ c.trade_first or '—' }} → {{ c.trade_last or '—' }}</div>
+      <div class="k">数据来源</div><div>{{ c.data_source or '—' }}</div>
+      <div class="k">来源文件</div><div class="num">{{ c.source_files or 0 }} 个</div>
+      <div class="k">首次/最近入库</div><div class="muted">{{ c.first_seen or '' }} / {{ c.last_seen or '' }}</div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>主要产品</h2>
+    {% if prods %}<div style="display:flex;flex-wrap:wrap;gap:6px">
+      {% for p in prods %}<span class="badge" style="font-size:12px">{{ p.txt }} <b class="num">{{ p.cnt }}</b></span>{% endfor %}
+    </div>{% else %}<div class="muted">无产品描述（多为仅含联系方式的线索文件）</div>{% endif %}
+
+    <h2 style="margin-top:18px">HS 编码</h2>
+    {% if hss %}<div style="display:flex;flex-wrap:wrap;gap:6px">
+      {% for p in hss %}<span class="badge mono">{{ p.txt }} <b>{{ p.cnt }}</b></span>{% endfor %}
+    </div>{% else %}<div class="muted">—</div>{% endif %}
+
+    <h2 style="margin-top:18px">主要供应商</h2>
+    {% if sups %}<div style="display:flex;flex-wrap:wrap;gap:6px">
+      {% for p in sups %}<span class="badge">{{ p.txt }} <b class="num">{{ p.cnt }}</b></span>{% endfor %}
+    </div>{% else %}<div class="muted">—</div>{% endif %}
+
+    <h2 style="margin-top:18px">来源文件</h2>
+    {% if files %}<div class="mono muted" style="font-size:12px;line-height:1.7">
+      {% for f in files %}{{ f.file_name }} <span style="color:#9ca3af">×{{ f.cnt }}</span><br>{% endfor %}
+    </div>{% else %}<div class="muted">—</div>{% endif %}
+  </div>
+</div>
+
+<div class="section card">
+  <h2>联系人（{{ contacts|length }}）</h2>
+  {% if contacts %}
+  <table>
+    <thead><tr><th>姓名</th><th>职位</th><th>邮箱</th><th>电话</th><th>来源文件</th></tr></thead>
+    <tbody>
+    {% for p in contacts %}
+      <tr>
+        <td>{{ p.name or '—' }}</td>
+        <td class="muted">{{ p.title or '' }}</td>
+        <td class="mono">{{ p.email or '' }}</td>
+        <td class="mono">{{ p.phone or '' }}</td>
+        <td class="muted" style="font-size:12px">{{ p.source_file or '' }}</td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  {% else %}<div class="muted">无单独联系人记录</div>{% endif %}
+</div>
+{% endblock %}
